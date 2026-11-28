@@ -3,28 +3,30 @@
 set -euo pipefail
 
 die() { echo "$*" >&2; exit 1; }
-patchfile=$(dirname "$(realpath "$0")")/../patches/e595-test.patch
+repo=$(dirname "$(dirname "$(realpath "$0")")")
+release=$(uname -r)
+target=7.0.0-43-generic
+source_version='linux-hwe-7.0=7.0.0-43.43~24.04.1'
 device=/sys/bus/platform/devices/USBC000:00
-headers=/lib/modules/$(uname -r)/build
+headers=/lib/modules/$release/build
 [[ $(cat /sys/class/dmi/id/sys_vendor) == LENOVO &&
    $(cat /sys/class/dmi/id/product_family) == 'ThinkPad E595' ]] ||
 	die 'This test requires a Lenovo ThinkPad E595.'
 [[ -d $device ]] || die 'Missing UCSI platform device USBC000:00.'
 [[ ! -L $device/driver ]] || die 'The UCSI device already has a driver. Leaving it in place.'
 (( EUID != 0 )) || die 'Run as your normal user. The script calls sudo when loading the module.'
-[[ -d $headers ]] || die "Install linux-headers-$(uname -r) and retry."
+[[ $release == "$target" ]] || die "The bundled driver targets $target. This machine is running $release."
+[[ -d $headers ]] || die "Install linux-headers-$release and retry."
+installed=$(dpkg-query -W -f='${source:Package}=${source:Version}' "linux-headers-$release")
+[[ $installed == "$source_version" ]] ||
+	die "Bundled source is $source_version. Installed headers are from $installed."
 
-source_package=$(dpkg-query -W -f='${source:Package}=${source:Version}' "linux-headers-$(uname -r)")
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-echo "Fetching $source_package for the running kernel."
-apt-get source "$source_package" ||
-	die 'Could not fetch the matching kernel source. Check the APT error above and ensure Ubuntu source repositories (deb-src) are enabled.'
-mkdir build
-cp -t build/ */drivers/usb/typec/ucsi/{ucsi_acpi.c,ucsi.h}
-cd build
-patch --batch --forward --fuzz=0 -p5 < "$patchfile"
+echo "Building the bundled UCSI driver for $release."
+cp "$repo/vendor/ubuntu/$target"/{ucsi_acpi.c,ucsi.h} .
+patch --batch --forward --fuzz=0 -p5 < "$repo/patches/e595-test.patch"
 printf 'obj-m := ucsi_acpi.o\n' > Makefile
 make -s -C "$headers" M="$PWD" modules
 

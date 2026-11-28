@@ -568,11 +568,19 @@ charger, then run this from the checkout as your normal user:
 ./scripts/16-test-e595.sh
 ```
 
-The script downloads and unpacks the matching Ubuntu kernel source in a temporary
-directory, so allow several GB of free space there. It needs Ubuntu source
-repositories (`deb-src`), matching kernel headers, and kernel module build tools.
+The checkout includes the [two Ubuntu driver source files](vendor/ubuntu/7.0.0-43-generic)
+for the reported Ubuntu 24.04 kernel `7.0.0-43-generic`, package revision
+`7.0.0-43.43~24.04.1`. The script checks that revision and builds offline
+using the installed kernel headers, `patch`, and kernel module build tools.
 It asks for sudo to load the test module for this boot. Save the output, test
 the original Lenovo charger first, and reboot to restore the stock driver.
+
+The bundled files come from `drivers/usb/typec/ucsi/` in Ubuntu's
+[`linux-hwe-7.0` release](https://code.launchpad.net/~ubuntu-kernel/ubuntu/+source/linux/+git/noble/+ref/refs/tags/Ubuntu-hwe-7.0-7.0.0-43.43_24.04.1),
+commit `60e65196d87a3b82950ceb158a08953b6468c785`. The
+[Ubuntu source manifest](https://snapshot.ubuntu.com/ubuntu/20261115T000000Z/pool/main/l/linux-hwe-7.0/linux-hwe-7.0_7.0.0-43.43~24.04.1.dsc)
+identifies the base archive and distribution patch used to reproduce them.
+The test script applies the E595 change to a temporary copy.
 
 ### See it live
 
