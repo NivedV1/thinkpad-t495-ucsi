@@ -558,6 +558,22 @@ Captured result with the 65 W adapter:
 The quirk exposes the ports and the negotiated contract; the truncated
 `GET_PDOS` survives it, so sysfs still calls the adapter a 5 V / 3 A source.
 
+### One-boot test on the ThinkPad E595 (Ubuntu)
+
+The E595 in [issue #1](https://github.com/NivedV1/thinkpad-t495-ucsi/issues/1)
+reports a zero version. To test the UCSI 1.1 fallback, disconnect the dock and
+charger, then run this from the checkout as your normal user:
+
+```bash
+./scripts/16-test-e595.sh
+```
+
+The script downloads and unpacks the matching Ubuntu kernel source in a temporary
+directory, so allow several GB of free space there. It needs Ubuntu source
+repositories (`deb-src`), matching kernel headers, and kernel module build tools.
+It asks for sudo to load the test module for this boot. Save the output, test
+the original Lenovo charger first, and reboot to restore the stock driver.
+
 ### See it live
 
 [`tools/typec_gui.py`](tools/typec_gui.py) is a small GTK4 window: one block per
